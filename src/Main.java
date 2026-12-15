@@ -7,17 +7,20 @@ import java.io.File;
 import java.util.ArrayList;
 
 public class Main extends JFrame {
-    // الألوان الرئيسية للواجهة
-    private static final Color BG_DARK = new Color(15, 23, 42);
-    private static final Color CARD_BG = new Color(30, 41, 59);
-    private static final Color INPUT_BG = new Color(51, 65, 85);
-    private static final Color ACCENT = new Color(99, 102, 241);
-    private static final Color CYAN = new Color(6, 182, 212);
-    private static final Color EMERALD = new Color(16, 185, 129);
-    private static final Color AMBER = new Color(245, 158, 11);
-    private static final Color ROSE = new Color(244, 63, 94);
-    private static final Color TEXT_MAIN = new Color(248, 250, 252);
-    private static final Color TEXT_MUTED = new Color(148, 163, 184);
+    private static final Color BG_DARK = new Color(11, 18, 32);
+    private static final Color CARD_BG = new Color(20, 30, 47);
+    private static final Color INPUT_BG = new Color(29, 43, 63);
+    private static final Color CARD_BORDER = new Color(50, 67, 91);
+    private static final Color TABLE_ALT = new Color(16, 26, 42);
+    private static final Color ACCENT = new Color(73, 112, 166);
+    private static final Color CYAN = new Color(105, 198, 190);
+    private static final Color EMERALD = new Color(113, 196, 146);
+    private static final Color AMBER = new Color(222, 181, 104);
+    private static final Color ROSE = new Color(220, 133, 149);
+    private static final Color ACTIVE_BG = new Color(25, 57, 48);
+    private static final Color EXPIRED_BG = new Color(62, 36, 46);
+    private static final Color TEXT_MAIN = new Color(235, 241, 248);
+    private static final Color TEXT_MUTED = new Color(174, 187, 204);
 
     private final Club club = new Club();
 
@@ -44,6 +47,7 @@ public class Main extends JFrame {
         setMinimumSize(new Dimension(1050, 680));
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+        configureTheme();
         getContentPane().setBackground(BG_DARK);
         setLayout(new BorderLayout(14, 14));
 
@@ -64,7 +68,6 @@ public class Main extends JFrame {
         setVisible(true);
     }
 
-    // ===== الشريط العلوي =====
     private JPanel buildHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(CARD_BG);
@@ -85,12 +88,19 @@ public class Main extends JFrame {
         actions.setBackground(CARD_BG);
         ModernButton exportBtn = new ModernButton("EXPORT CSV", EMERALD);
         ModernButton resetBtn = new ModernButton("RESET DEMO", INPUT_BG);
+        exportBtn.setToolTipText("Export the member list to a CSV file");
+        resetBtn.setToolTipText("Replace current records with the sample data");
 
         exportBtn.addActionListener(e -> onExportCsv());
         resetBtn.addActionListener(e -> {
-            club.resetDemoData();
-            refreshAll();
-            notifyUser("Demo data restored successfully!");
+            int choice = JOptionPane.showConfirmDialog(this,
+                    "This will replace all current members and coaches with the demo records. Continue?",
+                    "Restore demo data", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (choice == JOptionPane.YES_OPTION) {
+                club.resetDemoData();
+                refreshAll();
+                notifyUser("Demo data restored successfully!");
+            }
         });
 
         actions.add(exportBtn);
@@ -101,7 +111,6 @@ public class Main extends JFrame {
         return header;
     }
 
-    // ===== شريط الإحصائيات =====
     private JPanel buildKpiStrip() {
         JPanel strip = new JPanel(new GridLayout(1, 4, 12, 0));
         strip.setBackground(BG_DARK);
@@ -118,13 +127,19 @@ public class Main extends JFrame {
         return strip;
     }
 
-    // ===== التبويبات =====
     private JTabbedPane buildTabs() {
         UIManager.put("TabbedPane.contentBorderInsets", new Insets(0, 0, 0, 0));
+        UIManager.put("TabbedPane.selected", CARD_BG);
+        UIManager.put("TabbedPane.background", BG_DARK);
+        UIManager.put("TabbedPane.foreground", TEXT_MUTED);
+        UIManager.put("TabbedPane.focus", new Color(0, 0, 0, 0));
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(new Font("SansSerif", Font.BOLD, 13));
         tabs.setBackground(CARD_BG);
         tabs.setForeground(TEXT_MAIN);
+        tabs.setFocusable(false);
+        tabs.setTabPlacement(JTabbedPane.TOP);
+        tabs.setBorder(BorderFactory.createEmptyBorder());
 
         tabs.addTab("  Members Management  ", buildMembersTab());
         tabs.addTab("  Coaches & Payroll  ", buildCoachesTab());
@@ -132,7 +147,6 @@ public class Main extends JFrame {
         return tabs;
     }
 
-    // ===== تبويب المشتركين =====
     private JPanel buildMembersTab() {
         JPanel panel = new JPanel(new BorderLayout(14, 0));
         panel.setBackground(BG_DARK);
@@ -170,6 +184,10 @@ public class Main extends JFrame {
         ModernButton updBtn = new ModernButton("UPDATE", CYAN);
         ModernButton togBtn = new ModernButton("STATUS", AMBER);
         ModernButton delBtn = new ModernButton("DELETE", ROSE);
+        addBtn.setToolTipText("Register a new member");
+        updBtn.setToolTipText("Save changes to the selected member");
+        togBtn.setToolTipText("Activate or expire the selected membership");
+        delBtn.setToolTipText("Permanently remove the selected member");
 
         addBtn.addActionListener(e -> onAddMember());
         updBtn.addActionListener(e -> onUpdateMember());
@@ -232,14 +250,13 @@ public class Main extends JFrame {
         });
 
         tableCard.add(toolbar, BorderLayout.NORTH);
-        tableCard.add(new JScrollPane(memberTable), BorderLayout.CENTER);
+        tableCard.add(createTableScrollPane(memberTable), BorderLayout.CENTER);
 
         panel.add(formCard, BorderLayout.WEST);
         panel.add(tableCard, BorderLayout.CENTER);
         return panel;
     }
 
-    // ===== تبويب المدربين =====
     private JPanel buildCoachesTab() {
         JPanel panel = new JPanel(new BorderLayout(14, 0));
         panel.setBackground(BG_DARK);
@@ -273,6 +290,8 @@ public class Main extends JFrame {
 
         ModernButton addCoachBtn = new ModernButton("ADD COACH", ACCENT);
         ModernButton delCoachBtn = new ModernButton("REMOVE SELECTED", ROSE);
+        addCoachBtn.setToolTipText("Add a coach to the staff list");
+        delCoachBtn.setToolTipText("Permanently remove the selected coach");
         addCoachBtn.addActionListener(e -> onAddCoach());
         delCoachBtn.addActionListener(e -> onDeleteCoach());
 
@@ -293,7 +312,7 @@ public class Main extends JFrame {
         coachTable = createStyledTable(coachModel);
 
         tableCard.add(info, BorderLayout.NORTH);
-        tableCard.add(new JScrollPane(coachTable), BorderLayout.CENTER);
+        tableCard.add(createTableScrollPane(coachTable), BorderLayout.CENTER);
 
         panel.add(formCard, BorderLayout.WEST);
         panel.add(tableCard, BorderLayout.CENTER);
@@ -307,27 +326,45 @@ public class Main extends JFrame {
         panel.setBorder(new EmptyBorder(12, 0, 0, 0));
 
         JPanel leftChartCard = createCardPanel();
-        leftChartCard.setLayout(new BorderLayout(0, 10));
-        JLabel chartTitle = new JLabel("REVENUE & ENROLLMENT BY SPORT BRANCH");
-        chartTitle.setFont(new Font("SansSerif", Font.BOLD, 14));
-        chartTitle.setForeground(CYAN);
+        leftChartCard.setLayout(new BorderLayout(0, 8));
+        JLabel chartTitle = new JLabel("PERFORMANCE BY SPORT");
+        chartTitle.setFont(new Font("SansSerif", Font.BOLD, 15));
+        chartTitle.setForeground(TEXT_MAIN);
         chartPanel = new SportChartPanel(club);
-        leftChartCard.add(chartTitle, BorderLayout.NORTH);
+        JPanel chartHeading = new JPanel(new BorderLayout(0, 3));
+        chartHeading.setOpaque(false);
+        chartHeading.add(chartTitle, BorderLayout.NORTH);
+        JLabel chartSubtitle = new JLabel("Monthly subscription revenue and active member count");
+        chartSubtitle.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        chartSubtitle.setForeground(TEXT_MUTED);
+        chartHeading.add(chartSubtitle, BorderLayout.CENTER);
+        leftChartCard.add(chartHeading, BorderLayout.NORTH);
         leftChartCard.add(chartPanel, BorderLayout.CENTER);
 
         JPanel rightDirCard = createCardPanel();
-        rightDirCard.setLayout(new BorderLayout(0, 10));
-        JLabel dirTitle = new JLabel("UNIFIED PERSON & PAYABLE DIRECTORY (POLYMORPHISM)");
-        dirTitle.setFont(new Font("SansSerif", Font.BOLD, 14));
-        dirTitle.setForeground(EMERALD);
+        rightDirCard.setLayout(new BorderLayout(0, 8));
+        JPanel directoryHeading = new JPanel(new BorderLayout(0, 3));
+        directoryHeading.setOpaque(false);
+        JLabel dirTitle = new JLabel("CLUB DIRECTORY");
+        dirTitle.setFont(new Font("SansSerif", Font.BOLD, 15));
+        dirTitle.setForeground(TEXT_MAIN);
+        directoryHeading.add(dirTitle, BorderLayout.NORTH);
+        JLabel directorySubtitle = new JLabel("Members and coaching staff financial summaries");
+        directorySubtitle.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        directorySubtitle.setForeground(TEXT_MUTED);
+        directoryHeading.add(directorySubtitle, BorderLayout.CENTER);
 
         String[] cols = {"ID", "Name", "Role", "Financial Summary (Payable)"};
         directoryModel = new DefaultTableModel(cols, 0) {
             public boolean isCellEditable(int r, int c) { return false; }
         };
         JTable dirTable = createStyledTable(directoryModel);
-        rightDirCard.add(dirTitle, BorderLayout.NORTH);
-        rightDirCard.add(new JScrollPane(dirTable), BorderLayout.CENTER);
+        dirTable.getColumnModel().getColumn(0).setPreferredWidth(70);
+        dirTable.getColumnModel().getColumn(1).setPreferredWidth(120);
+        dirTable.getColumnModel().getColumn(2).setPreferredWidth(90);
+        dirTable.getColumnModel().getColumn(3).setPreferredWidth(190);
+        rightDirCard.add(directoryHeading, BorderLayout.NORTH);
+        rightDirCard.add(createTableScrollPane(dirTable), BorderLayout.CENTER);
 
         panel.add(leftChartCard);
         panel.add(rightDirCard);
@@ -337,8 +374,14 @@ public class Main extends JFrame {
     // ===== ربط الأزرار بدوال كلاس Club =====
     private void onAddMember() {
         try {
+            int age;
+            try {
+                age = Integer.parseInt(mAge.getText().trim());
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException("Please enter a valid numeric age.");
+            }
             club.addMember(mId.getText(), mName.getText(), mPhone.getText(),
-                    mAge.getText(), (Plan) mPlan.getSelectedItem(), (Sport) mSport.getSelectedItem());
+                    age, (Plan) mPlan.getSelectedItem(), (Sport) mSport.getSelectedItem());
             clearMemberForm();
             refreshAll();
             notifyUser("Member added successfully!");
@@ -349,8 +392,14 @@ public class Main extends JFrame {
 
     private void onUpdateMember() {
         try {
+            int age;
+            try {
+                age = Integer.parseInt(mAge.getText().trim());
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException("Please enter a valid numeric age.");
+            }
             club.updateMember(mId.getText(), mName.getText(), mPhone.getText(),
-                    mAge.getText(), (Plan) mPlan.getSelectedItem(), (Sport) mSport.getSelectedItem());
+                    age, (Plan) mPlan.getSelectedItem(), (Sport) mSport.getSelectedItem());
             refreshAll();
             notifyUser("Member updated successfully!");
         } catch (IllegalArgumentException ex) {
@@ -368,6 +417,10 @@ public class Main extends JFrame {
     private void onDeleteMember() {
         int r = memberTable.getSelectedRow();
         if (r == -1) { notifyUser("Select a member row to delete."); return; }
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Delete member " + memberModel.getValueAt(r, 1) + "? This cannot be undone.",
+                "Delete member", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (choice != JOptionPane.YES_OPTION) return;
         club.removeMember(memberModel.getValueAt(r, 0).toString());
         clearMemberForm();
         refreshAll();
@@ -376,8 +429,14 @@ public class Main extends JFrame {
 
     private void onAddCoach() {
         try {
+            int age;
+            try {
+                age = Integer.parseInt(cAge.getText().trim());
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException("Age must be a valid number.");
+            }
             club.addCoach(cId.getText(), cName.getText(), cPhone.getText(),
-                    cAge.getText(), (Sport) cSport.getSelectedItem(), cSalary.getText(), cExp.getText());
+                    age, (Sport) cSport.getSelectedItem(), cSalary.getText(), cExp.getText());
             cId.setText(""); cName.setText(""); cPhone.setText("");
             cAge.setText(""); cSalary.setText(""); cExp.setText("");
             refreshAll();
@@ -390,6 +449,10 @@ public class Main extends JFrame {
     private void onDeleteCoach() {
         int r = coachTable.getSelectedRow();
         if (r == -1) { notifyUser("Select a coach row to remove."); return; }
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Remove coach " + coachModel.getValueAt(r, 1) + "? This cannot be undone.",
+                "Remove coach", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (choice != JOptionPane.YES_OPTION) return;
         club.removeCoach(coachModel.getValueAt(r, 0).toString());
         refreshAll();
         notifyUser("Coach removed.");
@@ -474,12 +537,8 @@ public class Main extends JFrame {
         memberTable.clearSelection();
     }
 
-    // ===== أدوات بناء التصميم =====
     private JPanel createCardPanel() {
-        JPanel p = new JPanel();
-        p.setBackground(CARD_BG);
-        p.setBorder(new EmptyBorder(14, 14, 14, 14));
-        return p;
+        return new CardPanel();
     }
 
     private int addFormField(JPanel p, GridBagConstraints g, int row, String label, JComponent comp) {
@@ -504,8 +563,22 @@ public class Main extends JFrame {
         f.setCaretColor(CYAN);
         f.setFont(new Font("SansSerif", Font.PLAIN, 13));
         f.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(new Color(71, 85, 105), 1),
+                new LineBorder(CARD_BORDER, 1),
                 new EmptyBorder(5, 8, 5, 8)));
+        f.setToolTipText("Enter a value");
+        f.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                f.setBorder(BorderFactory.createCompoundBorder(
+                        new LineBorder(CYAN, 1), new EmptyBorder(5, 8, 5, 8)));
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                f.setBorder(BorderFactory.createCompoundBorder(
+                        new LineBorder(CARD_BORDER, 1), new EmptyBorder(5, 8, 5, 8)));
+            }
+        });
         return f;
     }
 
@@ -521,12 +594,32 @@ public class Main extends JFrame {
         t.setForeground(TEXT_MAIN);
         t.setRowHeight(34);
         t.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        t.setGridColor(CARD_BG);
+        t.setGridColor(CARD_BORDER);
+        t.setShowVerticalLines(false);
+        t.setIntercellSpacing(new Dimension(0, 1));
+        t.setFillsViewportHeight(true);
+        t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        t.setRowMargin(1);
         t.setSelectionBackground(ACCENT);
         t.setSelectionForeground(Color.WHITE);
+        t.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean selected,
+                                                           boolean focused, int row, int column) {
+                JLabel cell = (JLabel) super.getTableCellRendererComponent(
+                        table, value, selected, focused, row, column);
+                cell.setBorder(new EmptyBorder(0, 9, 0, 9));
+                if (!selected) {
+                    cell.setBackground(row % 2 == 0 ? BG_DARK : TABLE_ALT);
+                    cell.setForeground(TEXT_MAIN);
+                }
+                return cell;
+            }
+        });
 
         JTableHeader header = t.getTableHeader();
         header.setPreferredSize(new Dimension(0, 36));
+        header.setReorderingAllowed(false);
         header.setDefaultRenderer(new DefaultTableCellRenderer() {
             public Component getTableCellRendererComponent(JTable table, Object val, boolean sel, boolean foc, int r, int c) {
                 JLabel l = (JLabel) super.getTableCellRendererComponent(table, val, sel, foc, r, c);
@@ -540,17 +633,54 @@ public class Main extends JFrame {
         return t;
     }
 
+    private JScrollPane createTableScrollPane(JTable table) {
+        JScrollPane scrollPane = new JScrollPane(table);
+        scrollPane.setBorder(BorderFactory.createLineBorder(CARD_BORDER));
+        scrollPane.getViewport().setBackground(BG_DARK);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        return scrollPane;
+    }
+
+    private void configureTheme() {
+        UIManager.put("OptionPane.background", CARD_BG);
+        UIManager.put("Panel.background", CARD_BG);
+        UIManager.put("OptionPane.messageForeground", TEXT_MAIN);
+        UIManager.put("Button.background", CARD_BG);
+        UIManager.put("Button.foreground", TEXT_MAIN);
+        UIManager.put("TabbedPane.contentAreaColor", CARD_BG);
+        UIManager.put("TabbedPane.unselectedBackground", BG_DARK);
+        UIManager.put("TabbedPane.selected", CARD_BG);
+    }
+
+    static class CardPanel extends JPanel {
+        CardPanel() {
+            setOpaque(false);
+            setBorder(new EmptyBorder(14, 14, 14, 14));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(CARD_BG);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+            g2.setColor(CARD_BORDER);
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
     private void notifyUser(String msg) {
         JOptionPane.showMessageDialog(this, msg, "ABH Elite Club", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // ===== مكونات رسومية مخصصة =====
     static class ModernButton extends JButton {
         private final Color baseColor;
         ModernButton(String text, Color bg) {
             super(text);
             this.baseColor = bg;
-            setForeground(Color.WHITE);
+            setForeground(contrastText(bg));
             setFont(new Font("SansSerif", Font.BOLD, 12));
             setFocusPainted(false);
             setContentAreaFilled(false);
@@ -560,10 +690,18 @@ public class Main extends JFrame {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(getModel().isRollover() ? baseColor.brighter() : baseColor);
+            Color buttonColor = getModel().isPressed() ? baseColor.darker()
+                    : getModel().isRollover() ? baseColor.brighter() : baseColor;
+            g2.setColor(buttonColor);
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
             g2.dispose();
             super.paintComponent(g);
+        }
+
+        private static Color contrastText(Color background) {
+            double luminance = (0.299 * background.getRed() + 0.587 * background.getGreen()
+                    + 0.114 * background.getBlue()) / 255.0;
+            return luminance > 0.58 ? BG_DARK : Color.WHITE;
         }
     }
 
@@ -572,7 +710,7 @@ public class Main extends JFrame {
         private final Color stripe;
         KpiCard(String title, String val, String sub, Color stripe) {
             this.stripe = stripe;
-            setBackground(CARD_BG);
+            setOpaque(false);
             setLayout(new GridLayout(3, 1, 0, 2));
             setBorder(new EmptyBorder(10, 16, 10, 14));
 
@@ -596,8 +734,15 @@ public class Main extends JFrame {
         }
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
-            g.setColor(stripe);
-            g.fillRect(0, 0, 5, getHeight());
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(CARD_BG);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+            g2.setColor(CARD_BORDER);
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
+            g2.setColor(stripe);
+            g2.fillRoundRect(0, 0, 5, getHeight(), 5, 5);
+            g2.dispose();
         }
     }
 
@@ -608,50 +753,87 @@ public class Main extends JFrame {
             l.setHorizontalAlignment(SwingConstants.CENTER);
             l.setFont(new Font("SansSerif", Font.BOLD, 11));
             if (!sel) {
-                l.setBackground(BG_DARK);
-                l.setForeground("ACTIVE".equals(status) ? EMERALD : ROSE);
+                boolean active = "ACTIVE".equals(status);
+                l.setBackground(active ? ACTIVE_BG : EXPIRED_BG);
+                l.setForeground(active ? EMERALD : ROSE);
             }
             return l;
         }
     }
 
     static class SportChartPanel extends JPanel {
+        private static final Color BAR_COLOR = CYAN;
         private final Club club;
         SportChartPanel(Club club) {
             this.club = club;
-            setBackground(BG_DARK);
-            setBorder(new EmptyBorder(16, 16, 16, 16));
+            setOpaque(false);
+            setBorder(new EmptyBorder(12, 4, 8, 4));
         }
+        @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
             Sport[] sports = Sport.values();
-            double maxRev = 1;
-            for (Sport s : sports) maxRev = Math.max(maxRev, club.getRevenueBySport(s));
+            double maxRevenue = 0;
+            for (Sport sport : sports) {
+                maxRevenue = Math.max(maxRevenue, club.getRevenueBySport(sport));
+            }
 
-            int y = 25;
-            int barMaxW = getWidth() - 180;
-            for (Sport s : sports) {
-                double rev = club.getRevenueBySport(s);
-                int count = club.getMemberCountBySport(s);
-                int barW = (int) ((rev / maxRev) * Math.max(barMaxW, 50));
+            int width = getWidth();
+            int labelWidth = Math.max(82, Math.min(115, width / 4));
+            int detailsWidth = Math.max(100, Math.min(132, width / 3));
+            int chartX = labelWidth;
+            int chartWidth = Math.max(20, width - labelWidth - detailsWidth - 12);
+            int detailsX = chartX + chartWidth + 12;
+            int top = 38;
+            int rowHeight = Math.max(48, Math.min(58, (getHeight() - top - 4) / Math.max(1, sports.length)));
 
-                g2.setColor(TEXT_MAIN);
+            g2.setFont(new Font("SansSerif", Font.BOLD, 10));
+            g2.setColor(TEXT_MUTED);
+            g2.drawString("MONTHLY REVENUE", chartX, 15);
+            g2.drawString("MEMBERS", detailsX, 15);
+
+            int tickCount = 4;
+            for (int tick = 0; tick <= tickCount; tick++) {
+                int x = chartX + chartWidth * tick / tickCount;
+                g2.setColor(CARD_BORDER);
+                g2.drawLine(x, top - 5, x, top + sports.length * rowHeight - 8);
+                String label = (int) (maxRevenue * tick / tickCount) + "";
+                FontMetrics metrics = g2.getFontMetrics();
+                int labelX = Math.max(chartX, Math.min(x - metrics.stringWidth(label) / 2,
+                        chartX + chartWidth - metrics.stringWidth(label)));
+                g2.setColor(TEXT_MUTED);
+                g2.drawString(label, labelX, top - 10);
+            }
+
+            for (int i = 0; i < sports.length; i++) {
+                Sport sport = sports[i];
+                double revenue = club.getRevenueBySport(sport);
+                int members = club.getMemberCountBySport(sport);
+                int y = top + i * rowHeight;
+                int barY = y + 3;
+                int barHeight = 16;
+                int barWidth = maxRevenue == 0 ? 0 : (int) Math.round(chartWidth * revenue / maxRevenue);
+
                 g2.setFont(new Font("SansSerif", Font.BOLD, 12));
-                g2.drawString(s.toString(), 15, y + 16);
+                g2.setColor(TEXT_MAIN);
+                g2.drawString(sport.toString(), 0, barY + 13);
 
                 g2.setColor(INPUT_BG);
-                g2.fillRoundRect(120, y, Math.max(barMaxW, 50), 22, 8, 8);
+                g2.fillRoundRect(chartX, barY, chartWidth, barHeight, 9, 9);
+                if (barWidth > 0) {
+                    g2.setColor(BAR_COLOR);
+                    g2.fillRoundRect(chartX, barY, Math.max(8, barWidth), barHeight, 9, 9);
+                }
 
-                g2.setColor(ACCENT);
-                if (rev > 0) g2.fillRoundRect(120, y, Math.max(barW, 12), 22, 8, 8);
-
-                g2.setColor(CYAN);
+                g2.setFont(new Font("SansSerif", Font.BOLD, 12));
+                g2.setColor(TEXT_MAIN);
+                g2.drawString(members + (members == 1 ? " member" : " members"), detailsX, barY + 13);
                 g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
-                g2.drawString(count + " Members | " + (int) rev + " EGP", 128, y + 15);
-                y += 46;
+                g2.setColor(TEXT_MUTED);
+                g2.drawString(String.format("%,.0f EGP", revenue), chartX, barY + 34);
             }
             g2.dispose();
         }

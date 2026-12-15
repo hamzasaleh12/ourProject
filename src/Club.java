@@ -14,23 +14,13 @@ public class Club {
         }
     }
 
-    // ===== 1. إضافة وتعديل وحذف المشتركين =====
-    public void addMember(String id, String name, String phone, String ageText, Plan plan, Sport sport) throws IllegalArgumentException {
-        int age = parsePositiveInt(ageText, "Please enter a valid numeric age.");
+    // MEMBERS
+    public void addMember(String id, String name, String phone, int age, Plan plan, Sport sport) throws IllegalArgumentException {
+        validatePerson(id, name, phone, age);
+        if (findMemberById(id) != null) throw new IllegalArgumentException("Member ID already exists!");
         Member m = new Member(id.trim(), name.trim(), phone.trim(), age, plan, sport);
-        addMember(m);
-    }
-
-    public void addMember(Member m) throws IllegalArgumentException {
-        validatePerson(m.getId(), m.getName(), m.getPhone(), m.getAge());
-        if (findMemberById(m.getId()) != null) throw new IllegalArgumentException("Member ID already exists!");
         members.add(m);
         saveData();
-    }
-
-    public void updateMember(String id, String name, String phone, String ageText, Plan plan, Sport sport) throws IllegalArgumentException {
-        int age = parsePositiveInt(ageText, "Please enter a valid numeric age.");
-        updateMember(id, name, phone, age, plan, sport);
     }
 
     public void updateMember(String id, String name, String phone, int age, Plan plan, Sport sport) throws IllegalArgumentException {
@@ -64,7 +54,6 @@ public class Club {
         return null;
     }
 
-    // ===== 2. البحث والفلترة والترتيب =====
     public ArrayList<Member> getFilteredAndSortedMembers(String query, String sportFilter, int sortMode) {
         String q = (query == null) ? "" : query.trim().toLowerCase();
         ArrayList<Member> result = new ArrayList<>();
@@ -87,25 +76,21 @@ public class Club {
         } else if (sortMode == 2) {
             result.sort((a, b) -> Double.compare(b.calculateAmount(), a.calculateAmount()));
         } else if (sortMode == 3) {
-            result.sort(Comparator.comparingInt(Person::getAge));
+            result.sort((a,b) -> Integer.compare(a.age , b.age));
         }
 
         return result;
     }
 
     // ===== 3. إدارة المدربين =====
-    public void addCoach(String id, String name, String phone, String ageText, Sport specialty, String salaryText, String expText) throws IllegalArgumentException {
-        int age = parsePositiveInt(ageText, "Age must be a valid number.");
+    public void addCoach(String id, String name, String phone, int age, Sport specialty, String salaryText, String expText) throws IllegalArgumentException {
         double salary = parsePositiveDouble(salaryText);
-        int exp = parsePositiveInt(expText, "Experience years must be a valid number.");
-        Coach c = new Coach(id.trim(), name.trim(), phone.trim(), age, specialty, (int) salary, exp);
-        addCoach(c);
-    }
+        int exp = parsePositiveInt(expText);
+        validatePerson(id.trim(), name.trim(), phone.trim(), age);
+        if (salary <= 0) throw new IllegalArgumentException("Salary must be greater than 0");
+        if (exp < 0) throw new IllegalArgumentException("Experience cannot be negative");
 
-    public void addCoach(Coach c) throws IllegalArgumentException {
-        validatePerson(c.getId(), c.getName(), c.getPhone(), c.getAge());
-        if (c.getBaseSalary() <= 0) throw new IllegalArgumentException("Salary must be greater than 0");
-        if (c.getExperienceYears() < 0) throw new IllegalArgumentException("Experience cannot be negative");
+        Coach c = new Coach(id.trim(), name.trim(), phone.trim(), age, specialty, (int) salary, exp);
         for (Coach existing : coaches)
             if (existing.getId().equalsIgnoreCase(c.getId().trim()))
                 throw new IllegalArgumentException("Coach ID already exists!");
@@ -121,15 +106,15 @@ public class Club {
     private void validatePerson(String id, String name, String phone, int age) throws IllegalArgumentException {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("ID is required");
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Full Name is required");
-        if (phone == null || phone.trim().length() < 8) throw new IllegalArgumentException("Enter a valid phone number");
+        if (phone == null || phone.isBlank() || phone.trim().length() < 8) throw new IllegalArgumentException("Enter a valid phone number");
         if (age < 5 || age > 100) throw new IllegalArgumentException("Age must be between 5 and 100");
     }
 
-    private int parsePositiveInt(String text, String errorMsg) throws IllegalArgumentException {
+    private int parsePositiveInt(String text) throws IllegalArgumentException {
         try {
             return Integer.parseInt(text.trim());
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(errorMsg);
+            throw new IllegalArgumentException("Experience years must be a valid number.");
         }
     }
 
@@ -176,22 +161,24 @@ public class Club {
 
     public int getMemberCountBySport(Sport sport) {
         int count = 0;
-        for (Member m : members) if (m.getSport() == sport) count++;
+        for (Member m : members) if (m.getSport().equals(sport)) count++;
         return count;
     }
 
     public double getRevenueBySport(Sport sport) {
         double sum = 0;
-        for (Member m : members) if (m.getSport() == sport) sum += m.calculateAmount();
+        for (Member m : members) if (m.getSport().equals(sport)) sum += m.calculateAmount();
         return sum;
     }
 
-    // ===== 6. الحفظ والاسترجاع وتصدير CSV =====
+    // ===== CSV =====
     public void saveData() {
         try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(DATA_FILE))) {
             out.writeObject(members);
             out.writeObject(coaches);
-        } catch (IOException ignored) {}
+        } catch (IOException ignored) {
+            System.out.println("Error saving data");
+        }
     }
 
     @SuppressWarnings("unchecked")
