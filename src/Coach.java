@@ -18,7 +18,7 @@ public class Coach extends Person implements Payable {
 
     @Override
     public double calculateAmount() {
-        return baseSalary + (experienceYears * 2500);
+        return baseSalary + (experienceYears * 250);
     }
 
     @Override

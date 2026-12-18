@@ -14,7 +14,6 @@ public class Club {
         }
     }
 
-    // MEMBERS
     public void addMember(String id, String name, String phone, int age, Plan plan, Sport sport) throws IllegalArgumentException {
         validatePerson(id, name, phone, age);
         if (findMemberById(id) != null) throw new IllegalArgumentException("Member ID already exists!");
@@ -82,7 +81,6 @@ public class Club {
         return result;
     }
 
-    // ===== 3. إدارة المدربين =====
     public void addCoach(String id, String name, String phone, int age, Sport specialty, String salaryText, String expText) throws IllegalArgumentException {
         double salary = parsePositiveDouble(salaryText);
         int exp = parsePositiveInt(expText);
@@ -126,9 +124,8 @@ public class Club {
         }
     }
 
-    // ===== 5. الإحصائيات وتعدد الأشكال =====
-    public ArrayList<Member> getMembers() { return members; }
-    public ArrayList<Coach> getCoaches() { return coaches; }
+    public List<Member> getMembers() { return List.copyOf(members); }
+    public List<Coach> getCoaches() { return List.copyOf(coaches); }
 
     public ArrayList<Person> getAllPeople() {
         ArrayList<Person> all = new ArrayList<>();
@@ -213,9 +210,9 @@ public class Club {
         expired.setActive(false);
         members.add(expired);
 
-        coaches.add(new Coach("C-201", "Capt. Ahmed Hassan", "01000112233", 36, Sport.FOOTBALL, 1200, 6));
-        coaches.add(new Coach("C-202", "Capt. Nour El-Din", "01111223344", 31, Sport.SWIMMING, 1100, 4));
-        coaches.add(new Coach("C-203", "Capt. Tamer Fouad", "01222334455", 40, Sport.BASKETBALL, 1300, 8));
+        coaches.add(new Coach("C-201", "Capt. Ahmed Hassan", "01000112233", 36, Sport.FOOTBALL, 350, 1));
+        coaches.add(new Coach("C-202", "Capt. Nour El-Din", "01111223344", 31, Sport.SWIMMING, 400, 2));
+        coaches.add(new Coach("C-203", "Capt. Tamer Fouad", "01222334455", 40, Sport.BASKETBALL, 600, 3));
     }
 
     public void exportMembersToCSV(File file) throws IOException {

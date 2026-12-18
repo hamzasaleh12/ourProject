@@ -378,7 +378,7 @@ public class Main extends JFrame {
             try {
                 age = Integer.parseInt(mAge.getText().trim());
             } catch (NumberFormatException ex) {
-                throw new IllegalArgumentException("Please enter a valid numeric age.");
+                throw new IllegalArgumentException("Please enter correct data.");
             }
             club.addMember(mId.getText(), mName.getText(), mPhone.getText(),
                     age, (Plan) mPlan.getSelectedItem(), (Sport) mSport.getSelectedItem());
@@ -396,7 +396,7 @@ public class Main extends JFrame {
             try {
                 age = Integer.parseInt(mAge.getText().trim());
             } catch (NumberFormatException ex) {
-                throw new IllegalArgumentException("Please enter a valid numeric age.");
+                throw new IllegalArgumentException("Please enter correct data.");
             }
             club.updateMember(mId.getText(), mName.getText(), mPhone.getText(),
                     age, (Plan) mPlan.getSelectedItem(), (Sport) mSport.getSelectedItem());
@@ -433,7 +433,7 @@ public class Main extends JFrame {
             try {
                 age = Integer.parseInt(cAge.getText().trim());
             } catch (NumberFormatException ex) {
-                throw new IllegalArgumentException("Age must be a valid number.");
+                throw new IllegalArgumentException("Please enter correct data!");
             }
             club.addCoach(cId.getText(), cName.getText(), cPhone.getText(),
                     age, (Sport) cSport.getSelectedItem(), cSalary.getText(), cExp.getText());
